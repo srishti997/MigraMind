@@ -51,3 +51,26 @@ test('manual clipboard fallback and emergency access survive unavailable device 
  await expect(page.getByText('Location is unavailable. You can still call, copy or prepare your message.')).toBeVisible();
  await expect(page.getByRole('link',{name:/Emergency call/})).toHaveAttribute('href','tel:999');
 });
+
+test('SOS draft and focus are preserved safely across responsive layouts',async({page})=>{
+ for(const width of [320,390,760,761,1280]){
+  await page.setViewportSize({width,height:850});await page.emulateMedia({reducedMotion:'reduce'});await page.goto('/');
+  await page.getByRole('button',{name:'Enter Attack Mode'}).click();
+  const sos=page.getByRole('button',{name:'SOS / Get help'});
+  await sos.focus();await page.keyboard.press('Enter');
+  await expect(page.getByRole('heading',{name:'Get help from someone you trust'})).toBeFocused();
+  await expect(page.getByRole('link',{name:'Open SMS composer'})).toHaveAccessibleDescription(/Synthetic Jamie/);
+  await page.getByLabel('Help-request message').fill('Synthetic draft for review');
+  await page.getByRole('button',{name:'Close help request'}).focus();await page.keyboard.press('Enter');
+  await expect(sos).toBeFocused();await page.keyboard.press('Enter');
+  await expect(page.getByLabel('Help-request message')).toHaveValue('Synthetic draft for review');
+  await page.getByText('Optional one-time location',{exact:false}).click();
+  await expect(page.getByRole('checkbox')).not.toBeChecked();
+  expect(await page.evaluate(()=>(window as any).__locationCalls)).toBe(0);
+  expect(await page.evaluate(()=>(window as any).__messageCopies)).toEqual([]);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),`${width}px`).toBe(true);
+  await page.getByRole('button',{name:'Exit Attack Mode'}).click();
+  await page.getByRole('button',{name:'Enter Attack Mode'}).click();await page.getByRole('button',{name:'SOS / Get help'}).click();
+  await expect(page.getByLabel('Help-request message')).not.toHaveValue('Synthetic draft for review');
+ }
+});

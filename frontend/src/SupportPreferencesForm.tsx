@@ -1,12 +1,13 @@
-import {useEffect,useState} from 'react';
+import {useEffect,useRef,useState} from 'react';
 import {api} from './api';
 import type {TrustedContact} from './assistance';
 import {ACTIONS,ACTION_LABELS,DEFAULT_PREFERENCES,normalizePreferences} from './support';
 import type {SupportAction,SupportPreferences} from './support';
 export function SupportPreferencesForm({preferences,contacts,onSaved,loading=false,loadError='',onRetry,demoMode=false}:{demoMode?:boolean,preferences:SupportPreferences,contacts:TrustedContact[],onSaved:(prefs:SupportPreferences)=>void,loading?:boolean,loadError?:string,onRetry?:()=>void}){
  const [draft,setDraft]=useState(preferences),[saving,setSaving]=useState(false),[status,setStatus]=useState(''),[error,setError]=useState('');
+ const pending=useRef(false);
  useEffect(()=>{setDraft(preferences)},[preferences]);
- async function persist(reset=false){setSaving(true);setError('');setStatus('');try{const row=await api(reset?'support/preferences/reset':'support/preferences',reset?'POST':'PUT',reset?undefined:draft);const value=normalizePreferences(row);setDraft(value);onSaved(value);setStatus(reset?'Support choices, help message and emergency number reset. Your caregiver notes and feedback were kept.':'Support choices saved. Nothing was shared.')}catch(e){setError((e as Error).message)}finally{setSaving(false)}}
+ async function persist(reset=false){if(pending.current)return;pending.current=true;setSaving(true);setError('');setStatus('');try{const row=await api(reset?'support/preferences/reset':'support/preferences',reset?'POST':'PUT',reset?undefined:draft);const value=normalizePreferences(row);setDraft(value);onSaved(value);setStatus(reset?'Support choices, help message and emergency number reset. Your caregiver notes and feedback were kept.':'Support choices saved. Nothing was shared.')}catch(e){setError((e as Error).message)}finally{pending.current=false;setSaving(false)}}
  if(loading||loadError)return <section className="support-settings"><h2>Your support choices</h2>{loading?<p role="status">Loading saved support choices…</p>:<><p role="alert" className="error">{loadError}</p><button className="secondary" onClick={onRetry}>Retry saved choices</button></>}</section>;
  return <section className="support-settings"><h2>Your support choices</h2><p className="helper">Choose what works for you. Nothing is inferred or shared automatically.</p>{demoMode&&<p className="notice">Read-only demonstration: saved support choices can be inspected but cannot be changed or reset.</p>}<form onSubmit={e=>{e.preventDefault();persist()}}><fieldset disabled={demoMode}>
  <label>Preferred trusted contact<select value={draft.preferred_contact_id||''} onChange={e=>setDraft({...draft,preferred_contact_id:e.target.value?Number(e.target.value):null})}><option value="">No preference · first saved contact is the fallback</option>{contacts.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
