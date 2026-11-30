@@ -55,10 +55,12 @@ test('sharing is reviewed and user initiated; large-text layout retains emergenc
  await page.getByLabel('Larger text').check();await page.getByLabel('Reduce motion',{exact:true}).check();await page.getByLabel('Simplified Attack Mode').check();
  await page.getByRole('button',{name:'Save support choices'}).click();await expect(page.locator('html')).toHaveAttribute('data-large-text','true');
  await page.getByRole('button',{name:'Review card for sharing'}).click();
+ await expect(page.getByLabel('Card text to share')).toBeFocused();
  expect(await page.evaluate(()=>(window as any).__supportShares)).toEqual([]);expect(await page.evaluate(()=>(window as any).__supportCopies)).toEqual([]);
  await page.getByLabel('Card text to share').fill('Only this approved synthetic text');await page.getByRole('button',{name:'Copy card text'}).click();
  expect(await page.evaluate(()=>(window as any).__supportCopies)).toEqual(['Only this approved synthetic text']);
  await page.getByRole('button',{name:'Open device share…'}).click();expect(await page.evaluate(()=>(window as any).__supportShares[0].text)).toBe('Only this approved synthetic text');
+ await page.getByRole('button',{name:'Close preview'}).click();await expect(page.getByRole('button',{name:'Review card for sharing'})).toBeFocused();
  await page.getByRole('button',{name:'Enter Attack Mode'}).click();await expect(page.getByRole('link',{name:/Emergency call/})).toBeInViewport();
  await expect(page.getByRole('button',{name:'Exit Attack Mode'})).toBeInViewport();
  await expect(page.getByRole('heading',{name:'One thing at a time.'})).toBeFocused();
