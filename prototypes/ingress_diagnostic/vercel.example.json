@@ -1,0 +1,8 @@
+{
+  "rewrites": [
+    {
+      "source": "/diagnostic/:path*",
+      "destination": "https://<VERIFIED_DIAGNOSTIC_RENDER_HOST>/diagnostic/:path*"
+    }
+  ]
+}
