@@ -123,10 +123,24 @@ def stop(process):
         process.wait(timeout=5)
 
 
+# The real-API cases use separate disposable server/database runs in CI.
+# Fixed, mutually exclusive filters retain every browser test without changing limits.
+SECURITY_CASE = r'real synthetic API enforces export CSRF, literal consent and private response headers'
+EPISODE_CASE = r'real synthetic API: episode survives reload, edit and deletion'
+
+def browser_group_args(group):
+    if group == 'all': return []
+    if group == 'security': return ['--grep', SECURITY_CASE]
+    if group == 'episode': return ['--grep', EPISODE_CASE]
+    if group == 'remaining': return ['--grep-invert', SECURITY_CASE + '|' + EPISODE_CASE]
+    raise ValueError('Unknown browser group')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--api-port', type=int, default=8000)
     parser.add_argument('--frontend-port', type=int, default=5173)
+    parser.add_argument('--case-group', choices=('all', 'security', 'episode', 'remaining'), default='all')
     args = parser.parse_args()
     ports = (args.api_port, args.frontend_port)
     if len(set(ports)) != 2 or any(not 1024 <= port <= 65535 for port in ports):
@@ -181,7 +195,7 @@ def main():
                        target / 'server-1.log', frontend_origin + '/')
             subprocess.run([node, 'node_modules/@playwright/test/cli.js', 'test',
                             '--config', 'playwright.config.mjs',
-                            '--output', str(target / 'browser-results')],
+                            '--output', str(target / 'browser-results')] + browser_group_args(args.case_group),
                            cwd=FRONTEND, env=env, check=True)
         except Exception:
             for index in range(len(logs)):

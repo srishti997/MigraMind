@@ -8,7 +8,7 @@ import threading
 import unittest
 from unittest.mock import Mock, patch
 
-from ci_browser import wait_ready
+from ci_browser import wait_ready, browser_group_args, SECURITY_CASE, EPISODE_CASE
 
 
 @contextmanager
@@ -34,6 +34,15 @@ def http_server(status=200):
         server.shutdown()
         server.server_close()
         thread.join(timeout=5)
+
+
+class BrowserGroupingTests(unittest.TestCase):
+    def test_fixed_groups_partition_named_cases(self):
+        self.assertEqual(browser_group_args('all'), [])
+        self.assertEqual(browser_group_args('security'), ['--grep', SECURITY_CASE])
+        self.assertEqual(browser_group_args('episode'), ['--grep', EPISODE_CASE])
+        self.assertEqual(browser_group_args('remaining'), ['--grep-invert', SECURITY_CASE + '|' + EPISODE_CASE])
+        with self.assertRaises(ValueError): browser_group_args('unexpected')
 
 
 class ReadinessTests(unittest.TestCase):
