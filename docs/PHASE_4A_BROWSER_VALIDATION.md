@@ -12,3 +12,4 @@ Before local MVP acceptance:
 - Resolve deletion reconciliation before activating restored older backups: an old backup can reintroduce deleted records. Backup recovery remains synthetic-only.
 
 Do not use the Windows browser harness, a real database, existing accounts or health records for these checks. Preserve the PostgreSQL execution block and all synthetic PostgreSQL tests.
+The Phase 4A.2 component suite with VITE_DATA_MODE=synthetic had 28 failures and 117 passes because it also exercises writable personal-mode flows. The normal-mode suite passed 145 tests. Investigate synthetic-mode component coverage separately; a synthetic production build does not resolve those failures.

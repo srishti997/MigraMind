@@ -114,5 +114,8 @@ jobs:
       - name: Install locked Playwright Chromium and system dependencies
         working-directory: frontend
         run: node node_modules/@playwright/test/cli.js install --with-deps chromium
-      - name: Run existing browser suite on a disposable local target
-        run: python scripts/ci_browser.py
+      - name: Run browser groups on separate disposable targets
+        run: |
+          python scripts/ci_browser.py --case-group remaining
+          python scripts/ci_browser.py --case-group episode --api-port 8001 --frontend-port 5174
+          python scripts/ci_browser.py --case-group security --api-port 8002 --frontend-port 5175

@@ -132,3 +132,22 @@ def test_existing_protected_dependency_failures_still_do_not_charge(clients, rou
     a.cookies.clear()
     assert a.request(method, route, json={'password': PASSWORD}).status_code == 401
     assert budgets() == before
+
+
+def test_shared_ip_budget_can_block_valid_synthetic_account_deletion(clients):
+    a, _, _ = clients
+    register(a, 'cleanup@example.test')
+    auth.limiter.clear()
+    # Other accounts on the same IP consume the same IP window.
+    for _ in range(30):
+        auth.limiter.check(('ip', 'testclient'), 30)
+    before = budgets()
+    response = a.request('DELETE', '/api/account', json={'password': PASSWORD, 'confirmation': 'DELETE'})
+    assert response.status_code == 429
+    assert response.headers['retry-after'] == '900'
+    assert budgets() == before
+    assert a.get('/api/account').status_code == 200
+    # A fresh limiter instance represents a new isolated synthetic backend process.
+    auth.limiter.clear()
+    assert a.request('DELETE', '/api/account', json={'password': PASSWORD, 'confirmation': 'DELETE'}).status_code == 204
+    assert a.get('/api/account').status_code == 401
