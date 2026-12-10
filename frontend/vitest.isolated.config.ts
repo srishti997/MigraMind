@@ -1,5 +1,7 @@
-import {defineConfig} from 'vitest/config';
+import {defineConfig,configDefaults} from 'vitest/config';
 import react from '@vitejs/plugin-react';
 
-// Component tests must not load local or production environment files.
-export default defineConfig({plugins:[react()],envFile:false});
+// Do not read local env files or inherit a demo build setting in personal-mode tests.
+export default defineConfig({plugins:[react()],envFile:false,
+ define:{'import.meta.env.VITE_DATA_MODE':JSON.stringify('local'),'import.meta.env.VITE_API_URL':JSON.stringify('')},
+ test:{exclude:[...configDefaults.exclude,'src/**/*.demo.test.{ts,tsx}']}});

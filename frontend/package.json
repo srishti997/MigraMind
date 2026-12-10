@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "vite --host 127.0.0.1",
     "build": "tsc -b && vite build",
-    "test": "vitest run",
+    "test": "vitest run --config vitest.isolated.config.ts",
+    "test:demo:component": "vitest run --config vitest.demo.config.ts",
     "test:e2e": "playwright test",
     "test:demo": "playwright test --config playwright.demo.config.mjs"
   },

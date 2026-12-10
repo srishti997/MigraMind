@@ -71,6 +71,8 @@ jobs:
         run: npm ci
       - name: Run frontend tests
         run: npm run test -- --maxWorkers=1
+      - name: Run synthetic demonstration component tests
+        run: npm run test:demo:component -- --maxWorkers=1
       - name: Build local production bundle
         env:
           VITE_DATA_MODE: local
