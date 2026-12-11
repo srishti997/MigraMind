@@ -1,3 +1,4 @@
+import {portfolioMode} from './portfolioMode';
 import {useState,type ReactNode} from 'react';
 import type {Episode} from './tracking';
 import {emptyHistoryFilters,filterHistory,type HistoryFilters} from './historyFilters';
@@ -15,8 +16,8 @@ export function EpisodeHistory({episodes,renderEntries,ready=true}:{episodes:Epi
    <label>From date<input type="date" value={filters.from} onChange={event=>update({from:event.target.value})}/></label>
    <label>Through date<input type="date" value={filters.to} onChange={event=>update({to:event.target.value})}/></label>
    <label>Pain intensity<select value={filters.severity} onChange={event=>update({severity:event.target.value})}><option value="">Any intensity</option><option value="unknown">Not recorded</option>{Array.from({length:11},(_,i)=><option key={i} value={String(i)}>{i} / 10</option>)}</select></label>
-   <label>Symptom contains<input value={filters.symptom} onChange={event=>update({symptom:event.target.value})}/></label>
-   <label>Associated factor contains<input value={filters.factor} onChange={event=>update({factor:event.target.value})}/></label>
+   {!portfolioMode&&<><label>Symptom contains<input value={filters.symptom} onChange={event=>update({symptom:event.target.value})}/></label>
+   <label>Associated factor contains<input value={filters.factor} onChange={event=>update({factor:event.target.value})}/></label></>}
    <label>Order<select value={filters.order} onChange={event=>update({order:event.target.value as HistoryFilters['order']})}><option value="newest">Newest first</option><option value="oldest">Oldest first</option></select></label>
   </div><button type="button" className="secondary" onClick={()=>setFilters({...emptyHistoryFilters})}>Clear all filters</button>
  </details>

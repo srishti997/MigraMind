@@ -73,6 +73,8 @@ jobs:
         run: npm run test -- --maxWorkers=1
       - name: Run synthetic demonstration component tests
         run: npm run test:demo:component -- --maxWorkers=1
+      - name: Run static portfolio component tests
+        run: npm run test:portfolio:component -- --maxWorkers=1
       - name: Build local production bundle
         env:
           VITE_DATA_MODE: local
@@ -121,3 +123,38 @@ jobs:
           python scripts/ci_browser.py --case-group remaining
           python scripts/ci_browser.py --case-group episode --api-port 8001 --frontend-port 5174
           python scripts/ci_browser.py --case-group security --api-port 8002 --frontend-port 5175
+
+  portfolio-browser:
+    name: Static portfolio Chromium tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install locked frontend dependencies
+        run: npm ci
+      - name: Build static portfolio only
+        run: env -u VITE_DATA_MODE -u VITE_API_URL -u VITE_HOSTED_DEMO -u MIGRAMIND_API_PROXY VITE_PORTFOLIO_MODE=true npm run build
+      - name: Verify portfolio HTML contains no inline scripts or storage bootstrap
+        run: |
+          node -e "const h=require('fs').readFileSync('dist/index.html','utf8'); if(h.includes('localStorage') || (h.match(/<script\b[^>]*>/gi)||[]).some(t=>!/\bsrc=/.test(t))) throw Error('Unsafe portfolio HTML')"
+      - name: Install Playwright Chromium
+        run: node node_modules/@playwright/test/cli.js install --with-deps chromium
+      - name: Serve only the static build and run browser tests
+        run: |
+          python3 -m http.server 4173 --bind 127.0.0.1 --directory dist > "$RUNNER_TEMP/portfolio-static.log" 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          kill -0 "$server_pid"
+          curl --fail --silent --show-error --retry 20 --retry-connrefused --retry-delay 1 http://127.0.0.1:4173/ > /dev/null
+          kill -0 "$server_pid"
+          MIGRAMIND_PORTFOLIO_BASE_URL=http://127.0.0.1:4173 node node_modules/@playwright/test/cli.js test --config playwright.portfolio.config.mjs

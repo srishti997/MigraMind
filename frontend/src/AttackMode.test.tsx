@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest';
 import {afterEach,beforeEach,describe,expect,it,vi} from 'vitest';
-import {cleanup,render,screen,waitFor} from '@testing-library/react';
+import {cleanup,render,screen,waitFor,fireEvent} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {AttackMode} from './AttackMode';
 import {App} from './main';
@@ -124,4 +124,12 @@ describe('attack assistance',()=>{
   expect(screen.getByRole('option',{name:/Session 1/})).toBeInTheDocument();
  });
 
+});
+
+it('does not steal focus from the edit button when a native support-card toggle is delivered',async()=>{
+ const p=props();render(<AttackMode {...p}/>);
+ const summary=screen.getByText('My support card',{exact:true});const details=summary.closest('details')!;
+ details.open=true;const edit=screen.getByRole('button',{name:'Review or edit outside Attack Mode'});edit.focus();expect(edit).toHaveFocus();
+ fireEvent(details,new Event('toggle'));expect(edit).toHaveFocus();
+ await userEvent.keyboard('{Enter}');expect(p.onEdit).toHaveBeenCalledOnce();
 });
