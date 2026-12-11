@@ -1,4 +1,6 @@
 ﻿import React from 'react';
 import {createRoot} from 'react-dom/client';
 import {Authentication} from './Authentication';
-createRoot(document.getElementById('root')!).render(<React.StrictMode><Authentication/></React.StrictMode>);
+import {PortfolioLanding} from './PortfolioLanding';
+import {portfolioMode} from './portfolioMode';
+createRoot(document.getElementById('root')!).render(<React.StrictMode>{portfolioMode?<PortfolioLanding/>:<Authentication/>}</React.StrictMode>);

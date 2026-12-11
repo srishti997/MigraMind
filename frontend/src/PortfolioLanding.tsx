@@ -1,0 +1,3 @@
+import {useState} from 'react';
+import {App} from './main';
+export function PortfolioLanding(){const [exploring,setExploring]=useState(false);return exploring?<App demoMode onExitPortfolio={()=>setExploring(false)}/>:<main className="auth-shell"><section className="panel"><p className="eyebrow">MIGRAMIND PORTFOLIO</p><h1>A gentler space to explore</h1><p>Explore a read-only demonstration. Every record is fictional, with an example reference date of 3 January 2026 UTC.</p><p>No account is created. Do not enter personal or health information. Historical examples are not medical advice or predictions.</p><button className="primary" onClick={()=>setExploring(true)}>Explore Demo</button></section></main>}
