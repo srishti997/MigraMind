@@ -46,6 +46,19 @@ jobs:
         run: python -m pip --isolated --disable-pip-version-check --no-input --no-cache-dir install --index-url https://pypi.org/simple --timeout 20 --retries 1 --resume-retries 0 -r requirements-ml.lock.txt
       - name: Check dependency compatibility
         run: python -m pip check
+      - name: Verify POSIX read-only synthetic API and fixture
+        run: python -m pytest -q tests/test_model_import_safety.py tests/test_read_only_demo_fixture.py tests/test_read_only_demo_api.py
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Validate generated synthetic ASGI contracts in TypeScript
+        run: |
+          npm ci --prefix ../frontend
+          contract="$(PYTHONPATH=. python tests/export_readonly_contract.py)"
+          cd ../frontend
+          READ_ONLY_CONTRACT="$contract" node node_modules/vitest/vitest.mjs run --config vitest.contract.config.ts
       - name: Run backend tests (including offline ML)
         run: python -m pytest -q -ra
 
@@ -75,6 +88,10 @@ jobs:
         run: npm run test:demo:component -- --maxWorkers=1
       - name: Run static portfolio component tests
         run: npm run test:portfolio:component -- --maxWorkers=1
+      - name: Run read-only workspace component tests
+        run: node node_modules/vitest/vitest.mjs run --config vitest.readonly.config.ts --maxWorkers=1
+      - name: Type-check frontend
+        run: node node_modules/typescript/bin/tsc -b --pretty false
       - name: Build local production bundle
         env:
           VITE_DATA_MODE: local
@@ -83,6 +100,10 @@ jobs:
         env:
           VITE_DATA_MODE: synthetic
         run: npm run build -- --outDir "$RUNNER_TEMP/migramind-synthetic-dist"
+      - name: Build static portfolio production bundle
+        run: env -u VITE_DATA_MODE -u VITE_API_URL -u VITE_HOSTED_DEMO -u VITE_READ_ONLY_DEMO_MODE -u MIGRAMIND_API_PROXY VITE_PORTFOLIO_MODE=true npm run build -- --outDir "$RUNNER_TEMP/migramind-portfolio-dist"
+      - name: Build read-only production bundle
+        run: env -u VITE_DATA_MODE -u VITE_API_URL -u VITE_HOSTED_DEMO -u VITE_PORTFOLIO_MODE -u MIGRAMIND_API_PROXY VITE_READ_ONLY_DEMO_MODE=true npm run build -- --outDir "$RUNNER_TEMP/migramind-readonly-dist"
 
   browser:
     name: Isolated Chromium integration tests

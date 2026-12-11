@@ -1,3 +1,4 @@
+import {readOnlyDemoMode} from './readOnlyDemoMode';
 import {portfolioMode} from './portfolioMode';
 import {portfolioApi} from './portfolioFixtures';
 let csrfToken='';
@@ -7,6 +8,7 @@ let demoMode=buildDemo;
 export class ApiError extends Error{constructor(message:string,public status:number){super(message)}}
 export function clearAuthentication(){csrfToken='';demoMode=buildDemo;sessionGeneration++}
 export async function api(path:string,method='GET',data?:unknown){
+ if(readOnlyDemoMode)throw new Error('Authenticated API is unavailable in read-only demonstration mode.');
  if(portfolioMode)return portfolioApi(path,method);
  if(demoMode&&!['GET','HEAD','OPTIONS'].includes(method)&&!['auth/login','auth/logout','v1/research-export'].includes(path))throw new Error('Synthetic demonstration is read-only. Do not enter real health information.');
  const generation=sessionGeneration;
