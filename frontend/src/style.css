@@ -451,3 +451,7 @@ th, td { text-align: left; padding: 10px; border-bottom: 1px solid var(--border)
 .idle-warning-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .idle-warning-actions button { min-height: 48px; max-width: 100%; white-space: normal; }
 #idle-warning-slot { display: contents; }
+
+.readonly-calendar { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:4px; margin:16px 0; }
+.readonly-calendar button { min-width:0; padding:8px 2px; }
+.readonly-calendar button[aria-pressed="true"] { outline:3px solid var(--focus); outline-offset:1px; }
