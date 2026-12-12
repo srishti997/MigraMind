@@ -1,4 +1,4 @@
-﻿# Local environment and credentials (commit templates only)
+# Local environment and credentials (commit templates only)
 .env
 .env.*
 *.env
@@ -91,7 +91,10 @@ research-data/
 *.parquet
 *.arrow
 *.feather
+*.xls
 *.xlsx
+*.xlsm
+*.xlsb
 *.h5
 *.hdf5
 migramind-records*.json
@@ -148,3 +151,14 @@ saved_model/
 *.tar.gz
 *.tgz
 ._*
+
+# ML workspace: never stage data or trained artifacts.
+!ml/data/
+ml/data/*
+!ml/data/README.md
+!ml/models/
+ml/models/*
+!ml/models/README.md
+ml/**/.ipynb_checkpoints/
+ml/.venv/
+ml/venv/
