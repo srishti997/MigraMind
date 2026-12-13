@@ -46,3 +46,40 @@ We will not access data until the agreement, participant protections and relevan
 [Name and legitimate contact]
 
 The publication's article license must not be treated as a license for the dataset. Access approval, student eligibility, pricing and all product rights remain unknown.
+## Phase 8A.2 — independent researcher drafts (12 December 2026)
+
+These drafts supersede the affiliation placeholders above. They are unsent. Review and authorize each message before contacting a provider; do not include participant records.
+
+### Zutsu Note — eligibility inquiry
+
+**To:** Zutsu Note research team, through its [researcher page](https://zutsu-note.com/en-us/for-researcher).
+
+**Subject:** Eligibility for independent migraine diary research
+
+Hello, I am an independent researcher in India working on MigraMind, a personal research and software project. I have no institutional affiliation or ethics approval to claim. I would like to investigate whether historical diary observations can support research into new migraine onset within the following 24 elapsed hours, separately from next-calendar-day occurrence.
+
+Your published free-access conditions refer to researchers at medical or research institutions and an ethics approval or institutional no-review determination. Can an independent researcher apply, or is collaboration with an eligible institution required? Please explain the application, fees, consent and research-use conditions, publication and potential future product restrictions, data retention, and restrictions on external services. Could you share a dictionary describing onset times, time zones, daily observation coverage, explicit headache-free reports, missing days and treatment timing? Please also clarify whether anonymized aggregate results or model artifacts may be published. Thank you.
+
+[Name and contact]
+
+### Nerivio / Theranica — dataset availability inquiry
+
+**To:** The contact identified in the [publication and data availability statement](https://www.neurology.org/doi/10.1212/WN9.0000000000000144); verify the current recipient and request window before sending.
+
+**Subject:** Independent research access to longitudinal migraine observations
+
+Hello, I am an independent researcher in India working on MigraMind, a personal research and software project. I have no institutional affiliation or ethics approval to claim. I am interested in de-identified longitudinal observations underlying your published next-day migraine study, for exploratory research rather than clinical decisions.
+
+Are independent researchers eligible to request the data and protocol? Please explain the application, required ethical review and agreements, access period, fees, publication, retention and potential future product restrictions. Could you provide a data dictionary and clarify onset timestamps, time zones, explicit no-migraine reports versus missing days, ongoing attacks, treatment context and historical coverage? Please clarify permissions for published aggregate results and model artifacts. Thank you.
+
+[Name and contact]
+
+### American Migraine Foundation — registry inquiry
+
+**To:** American Migraine Foundation, using its [research contact route](https://americanmigrainefoundation.org/research/).
+
+**Subject:** Availability of registry data for independent longitudinal research
+
+Hello, I am an independent researcher in India working on MigraMind, a personal research and software project. I have no institutional affiliation or ethics approval to claim. Is access to the American Registry for Migraine Research data currently available, and may an independent researcher apply? Please describe the request process, review requirements, fees, research-use terms and retention restrictions. Is a data dictionary available that covers migraine onset timing, observed migraine-free periods, missing diary days and historical follow-up? Thank you.
+
+[Name and contact]
