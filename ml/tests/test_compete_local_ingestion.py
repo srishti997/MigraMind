@@ -55,3 +55,21 @@ def test_cli_refuses_arbitrary_paths_without_opening(monkeypatch, capsys):
     assert local_ingestion.EXECUTION_BLOCKED
     assert local_ingestion.main(["--data-zip", "any-file", "--dictionary", "any-other"]) == 2
     assert "BLOCKED" in capsys.readouterr().out
+
+def test_digest_verification_and_refusal():
+    import hashlib
+    data = archive()
+    digest = hashlib.sha256(data).hexdigest()
+    assert local_ingestion.verify_archive_sha256(data, digest.upper()) == digest
+    for invalid in ("0" * 64, "not-a-digest", ""):
+        with pytest.raises(ValueError):
+            local_ingestion.verify_archive_sha256(data, invalid)
+
+
+def test_fictional_dictionary_compatibility_refusals():
+    import pandas as pd
+    check = local_ingestion.verify_dictionary_columns
+    check(pd.DataFrame({"variable": ["subjid", "rrydl"]}), variable_column="variable", required=("subjid", "rrydl"))
+    for values in (["subjid"], ["subjid", "subjid"], ["subjid", None]):
+        with pytest.raises(ValueError):
+            check(pd.DataFrame({"variable": values}), variable_column="variable", required=("subjid", "rrydl"))

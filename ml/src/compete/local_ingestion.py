@@ -7,6 +7,8 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import hmac
+import re
 import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -18,6 +20,30 @@ import fictional_extract
 import preprocessing
 
 EXECUTION_BLOCKED = True
+
+
+
+def verify_archive_sha256(source: bytes, expected: str) -> str:
+    """Compare bytes with an independently supplied digest, without opening a path."""
+    if not isinstance(source, bytes) or not source or not isinstance(expected, str) or not re.fullmatch(r"[0-9a-fA-F]{64}", expected):
+        raise ValueError("invalid archive or expected digest")
+    digest = hashlib.sha256(source).hexdigest()
+    if not hmac.compare_digest(digest, expected.lower()):
+        raise ValueError("archive digest mismatch")
+    return digest
+
+
+def verify_dictionary_columns(dictionary, *, variable_column: str, required: tuple[str, ...]) -> None:
+    """Check an already parsed fictional dictionary; actual layout is unverified."""
+    if (not dictionary.columns.is_unique or variable_column not in dictionary.columns
+            or not required or len(set(required)) != len(required)):
+        raise ValueError("invalid dictionary schema")
+    values = dictionary[variable_column]
+    if values.isna().any() or not values.map(lambda value: isinstance(value, str) and bool(value.strip())).all():
+        raise ValueError("invalid dictionary variable names")
+    names = values.map(str.strip)
+    if names.duplicated().any() or not set(required).issubset(set(names)):
+        raise ValueError("dictionary variables missing or duplicated")
 
 
 def inspect_fictional_archive(source: bytes, *, sheet_adsl: str, sheet_adacrm: str) -> dict:
