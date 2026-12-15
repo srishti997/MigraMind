@@ -2,7 +2,7 @@
 
 ## Inventory and base
 
-This review was performed in `C:\Users\srish\Projects\migramind-validation` on `deployment/vercel-render-demo`, HEAD `e74aa7691b91ea70a1383dded3218fbf7df13da0` (diagnostic commit). Locally cached `origin/main` is `3a3c0783ab10472d5cb1c6af5cc0c2ca05a231fb` (merged portfolio PR #38). No fetch was authorized during this phase: the remote may have advanced. The worktree contains substantial pre-existing tracked changes and untracked files. `git diff origin/main` treats untracked portfolio files as deletions even though copies exist in the worktree; it is not a complete inventory. No reset, stash, staging or worktree creation was performed.
+This review was performed in `<historical-validation-checkout>` on `deployment/vercel-render-demo`, HEAD `e74aa7691b91ea70a1383dded3218fbf7df13da0` (diagnostic commit). Locally cached `origin/main` is `3a3c0783ab10472d5cb1c6af5cc0c2ca05a231fb` (merged portfolio PR #38). No fetch was authorized during this phase: the remote may have advanced. The worktree contains substantial pre-existing tracked changes and untracked files. `git diff origin/main` treats untracked portfolio files as deletions even though copies exist in the worktree; it is not a complete inventory. No reset, stash, staging or worktree creation was performed.
 
 ## Integration candidates and dependencies
 
@@ -57,7 +57,7 @@ Existing ORM observations include episode date, severity, duration, symptoms, as
 
 ## D3E.4 clean integration status
 
-The freshly fetched main and `FETCH_HEAD` both resolved to `3a3c0783ab10472d5cb1c6af5cc0c2ca05a231fb`. The `feature/read-only-demo` worktree was created at `C:\Users\srish\Projects\migramind-readonly-integration`; tracked changes and new files remain unstaged. Main's portfolio and focus fix were retained, and deferred D1 hosting and ingress diagnostic files were not transplanted. The historical inventory and results above refer to the source validation worktree, not test results for this branch.
+The freshly fetched main and `FETCH_HEAD` both resolved to `3a3c0783ab10472d5cb1c6af5cc0c2ca05a231fb`. The `feature/read-only-demo` worktree was created at `<historical-integration-checkout>`; tracked changes and new files remain unstaged. Main's portfolio and focus fix were retained, and deferred D1 hosting and ingress diagnostic files were not transplanted. The historical inventory and results above refer to the source validation worktree, not test results for this branch.
 
 In the clean branch the read-only startup block is tested directly. The source-only D1 `hosted_startup` block is not present and cannot be tested here; main's existing separate `app.serve` is not claimed to be blocked. A static regression verifies that its existing `uvicorn.run` call binds to loopback with one worker. Existing authentication and production security behavior are inherited from main. This is not a hosted ingress guarantee.
 
