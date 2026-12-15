@@ -561,7 +561,7 @@ This was **transport failure plus an installer cleanup defect**, not a demonstra
 
 #### Bounded attempt and results
 
-The approved process resolved `python` to `C:/Users/srish/.jupyter/.ipynb/python.exe`, **Python 3.13.12 x64**, rather than the earlier Miniconda **3.13.11**. This satisfies the documented Python 3.13 family but is **not an exact patch/interpreter rerun** of the original attempt or another-machine test. The fresh venv has system-site packages disabled. The installer is its newly seeded pip 25.3, not the application's existing venv.
+The approved process resolved `python` to `<historical-jupyter-python>`, **Python 3.13.12 x64**, rather than the earlier Miniconda **3.13.11**. This satisfies the documented Python 3.13 family but is **not an exact patch/interpreter rerun** of the original attempt or another-machine test. The fresh venv has system-site packages disabled. The installer is its newly seeded pip 25.3, not the application's existing venv.
 
 | Check | Follow-up result |
 | --- | --- |

@@ -1,98 +1,74 @@
 # MigraMind
 
-A migraine diary and support prototype that keeps missing days unknown and makes research-data limitations visible. Built with **React, TypeScript and FastAPI**, it combines account-isolated tracking, daily revision history, descriptive insights and user-controlled support tools.
+MigraMind is an independent migraine diary and support prototype, paired with a reproducible machine-learning research program. It explores how people can record episodes and wellness information while keeping missing observations, privacy boundaries and the limits of prediction visible.
 
-**Demo status:** a local, read-only synthetic demonstration. No clinically validated forecasting model or migraine risk score is served. Synthetic results demonstrate software behavior only; do not enter real health information.
+**[Explore the fictional portfolio demonstration](https://migra-mind.vercel.app/)** — an existing static demonstration using fictional records. Its deployed revision has not been independently compared with this branch. Do not enter real health information. The application does not diagnose, treat or prevent migraine, and no clinically validated migraine forecast is available.
 
-## What to look at in 30 seconds
+## Problem and objectives
 
-| Product behavior | Technical value |
+Longitudinal health diaries can be difficult to interpret: entries may be incomplete, timestamps may be retrospective and a blank day is not evidence of a migraine-free day. MigraMind provides recording and descriptive tools while researching the engineering needed for responsible temporal forecasting. The portfolio project prioritizes explicit uncertainty, account isolation, reproducible experiments and honest limits over unsupported clinical claims.
+
+## Application features
+
+- Episode diary with symptom, medication and severity records; wellness, sleep, stress, early symptoms and daily check-ins.
+- Calendar history, dashboard and descriptive analytics that distinguish missing information from observed values.
+- User-initiated Attack Mode, support information and trusted contacts. Calls, messaging and sharing require user action; this is not a verified emergency-response service.
+- Authentication, account-scoped data and session controls. Research-preparation export requires explicit confirmation and is not automatically anonymized or clinical research enrollment.
+- Separate personal, synthetic demonstration, static fictional portfolio and read-only demonstration modes. Forecasting remains unavailable; descriptive insights are not predictions.
+
+## Architecture and stack
+
+React 19 and TypeScript power the Vite frontend. FastAPI, SQLAlchemy and Alembic provide API routes, persistence and migrations; local development uses SQLite. Opaque cookie sessions, owner-scoped queries, CSRF/origin checks and input validation form part of the prototype boundary. [System architecture](docs/SYSTEM_ARCHITECTURE.md) documents the implementation, modes and limitations.
+
+```mermaid
+flowchart LR
+  U[User] --> F[React + TypeScript frontend]
+  F -->|authenticated API| A[FastAPI]
+  A --> O[SQLAlchemy + owner checks]
+  O --> D[(SQLite: local development)]
+  M[Offline research notebooks] -. separate .-> F
+  P[Fictional static portfolio] -. no personal API .-> F
+```
+
+## Machine-learning research
+
+The [research guide](ml/README.md) indexes all 28 notebooks: bundled Wine classification, fictional temporal experiments, and actual appliance-energy forecasting. The energy experiments reproduce a next-10-minute objective with chronological partitions, training-only preprocessing, temporal cross-validation, classical and neural models, explainability diagnostics and a frozen held-out evaluation.
+
+On one household's later energy test period, the preselected ANN ensemble achieved **23.3554 Wh MAE**, versus **26.7466 Wh** for persistence and **25.4285 Wh** for a tuned random forest: a **12.68%** MAE improvement over persistence. The forest had lower RMSE and fewer errors above 300 Wh. These are energy results, not migraine prediction performance. See the [full comparison](ml/reports/27_energy_final_model_evaluation.md) and [frozen protocol](ml/reports/27_energy_evaluation_protocol.md).
+
+## Validation and limitations
+
+The [validation index](docs/FINAL_VALIDATION_INDEX.md) links the application, UI and security reviews. Recorded checks include **360 backend tests passed / 27 platform-specific skips**, **199 frontend component tests passed** across four modes, **89 focused security tests passed** (overlapping the backend suite), TypeScript checking, four production builds and synthetic SQLite persistence across a process restart.
+
+Browser-based full-stack integration, rendered responsive layouts, screen-reader testing and POSIX-specific contract checks remain unverified in the reviewed Windows environment; PostgreSQL execution remains blocked. This is not WCAG conformance, comprehensive security certification, production health software or clinical validation. Local records are not application-encrypted at rest; account recovery and operational backup integration are not established. Do not use actual health data in an unvalidated prototype.
+
+## Repository map
+
+| Path | Contents |
 | --- | --- |
-| Diary, daily status and calendar | Exact instants plus IANA zones; unknown, zero and explicitly reported no migraine stay distinct |
-| Private daily-report history | Server availability differs from event time; revision checks prevent lost updates |
-| Accounts and support tools | Owner isolation, cookie/CSRF boundaries, guarded phone links and independent emergency access |
-| Descriptive insights and research review | Missingness stays visible; preparation exports require explicit confirmation |
-| Offline research baseline | Fixed-grid chronological splits, availability purging and training-only preprocessing; no model deployed |
+| [frontend](frontend/) | React application, mode-specific fixtures and component tests |
+| [backend](backend/) | FastAPI routes, authentication, models, migrations and tests |
+| [ml](ml/) | Independent notebooks, locked research environment and reports |
+| [docs](docs/) | Architecture, privacy, validation and project documentation |
+| [prototypes](prototypes/) | Explicitly experimental synthetic exercises; not application features |
 
-Start with the [five-minute walkthrough and final checks](docs/PORTFOLIO_READINESS.md), [architecture diagram](docs/PROJECT_ARCHITECTURE.md), [claim-to-source evidence](docs/PROJECT_EVIDENCE_MATRIX.md), or [interview preparation](docs/INTERVIEW_PREPARATION.md). Personal contributions and tool assistance require the presenter's confirmation.
+## Local setup and reproducibility
 
-## Run the synthetic demo locally (PowerShell)
-
-Prerequisites: Python 3.13, Node.js 22 with npm and a current Chromium browser. This review used Node 22.17.1 and npm 11.5.1. SQLite is sufficient; Docker and PostgreSQL are not required for the local demonstration. The quickstart was reproduced from a clean source copy with fresh dependency environments on this Windows setup. Separate-machine and other-platform installations remain unverified.
-
-From the repository root in a new terminal and fresh checkout. Stop if a virtual environment already exists; these instructions do not upgrade an existing environment:
+The following are documented setup instructions, not a new installation verification. Use a fresh checkout, Python 3.13 for the backend and Node.js 22; dependency locks and platform wheels determine reproducibility. Do not target a pre-existing database. The [local synthetic quickstart](docs/LOCAL_SETUP.md) includes full backend startup, a separately created disposable SQLite target, synthetic provisioning and frontend configuration. The [static mode instructions](frontend/PORTFOLIO_DEPLOYMENT.md) describe its isolated build; do not deploy without separate authorization.
 
 ```powershell
-if (Test-Path -LiteralPath backend/.venv) { throw 'Use a fresh checkout; preserve the existing virtual environment.' }
+# Fresh checkout; stop rather than overwrite an existing environment.
+if (Test-Path backend/.venv) { throw 'Use a fresh checkout' }
 python -m venv backend/.venv
-if ($LASTEXITCODE) { throw 'Virtual environment creation failed' }
-$env:PIP_CONFIG_FILE='nul'
-./backend/.venv/Scripts/python -m pip --isolated --disable-pip-version-check --no-input --no-cache-dir install --index-url https://pypi.org/simple --only-binary=:all: --timeout 20 --retries 1 pip==26.3
-if ($LASTEXITCODE) { throw 'pip 26.3 bootstrap failed' }
-./backend/.venv/Scripts/python -c "from importlib.metadata import version; assert version('pip') == '26.3'"
-if ($LASTEXITCODE) { throw 'Unexpected installer version' }
-./backend/.venv/Scripts/python -m pip --isolated --disable-pip-version-check --no-input --no-cache-dir install --index-url https://pypi.org/simple --timeout 20 --retries 1 --resume-retries 0 -r backend/requirements-ml.lock.txt
-if ($LASTEXITCODE) { throw 'Dependency installation failed' }
-cd backend
-$demoRoot = Join-Path ([IO.Path]::GetTempPath()) ('migramind-demo-' + [guid]::NewGuid().ToString('N'))
-New-Item -ItemType Directory -Path $demoRoot | Out-Null
-$env:APP_ENV='development'
-$env:DATA_MODE='synthetic'
-$env:DEMO_ACKNOWLEDGEMENT='synthetic-only-no-real-health-data'
-$env:DATABASE_URL='sqlite:///' + (Join-Path $demoRoot 'migramind-synthetic-demo.sqlite').Replace('\','/')
-$env:CORS_ORIGINS='http://127.0.0.1:5185'
-$env:ALLOWED_HOSTS='127.0.0.1,localhost'
-$env:PORT='8015'
-./.venv/Scripts/python -m alembic upgrade head
-if ($LASTEXITCODE) { throw 'Migration failed' }
-./.venv/Scripts/python -m app.demo provision
-if ($LASTEXITCODE) { throw 'Provisioning failed' }
-./.venv/Scripts/python -m app.serve
-```
-
-Provisioning prompts privately for a fresh demo-only password and refuses a nonempty target. Never point it at an existing personal/research database. The base [Python lock](backend/requirements.lock.txt) is sufficient for runtime; the ML lock above also supports the offline regression suite.
-
-In a second new terminal, from the repository root:
-
-```powershell
+./backend/.venv/Scripts/python -m pip install -r backend/requirements-ml.lock.txt
 cd frontend
-npm.cmd ci
-if ($LASTEXITCODE) { throw 'Frontend installation failed' }
-$env:VITE_API_URL=''
-$env:VITE_DATA_MODE='synthetic'
-$env:MIGRAMIND_API_PROXY='http://127.0.0.1:8015'
-npm.cmd run build
-if ($LASTEXITCODE) { throw 'Build failed' }
-node node_modules/vite/bin/vite.js preview --host 127.0.0.1 --port 5185 --strictPort
+npm ci
 ```
 
-Open **http://127.0.0.1:5185**. Sign in as `demo@synthetic.example.test` with the private password. Start with **Explore daily status** and **Show example calendar**: fixtures are fixed in January 2026, so current 30/90-day insights may correctly be empty. The fixture includes three daily statuses, one episode and saved caregiver notes; it has no contacts, wellness, early symptoms or feedback. History contains creation revisions, not fabricated corrections. Follow the [timed walkthrough](docs/PORTFOLIO_READINESS.md#five-minute-demonstration).
+For isolated tests, set `APP_ENV=development`, `DATA_MODE=local` and `DATABASE_URL=sqlite://` before importing the backend, then run `python -m pytest -q` from `backend`; see [safe test details](docs/FINAL_APPLICATION_VALIDATION.md). Frontend mode-specific commands and limitations are in the same report. The [ML guide](ml/README.md) covers the separate Python 3.12 research environment, Jupyter and the external UCI archive. Never run migrations against an existing personal database without a separately reviewed backup and target plan.
 
-Stop both terminals with Ctrl+C. Rehearse from a new empty target next time; there is no browser reset. Vite preview is for this loopback rehearsal only. For configuration, editable-development boundaries and operations, see the [runbook](docs/OPERATIONS_RUNBOOK.md) and [authentication/privacy guide](docs/authentication-privacy.md).
+## Security, future direction and attribution
 
-## Verify
+The current local database is not application-encrypted at rest; exports can contain private data. Production ingress, durable rate limiting, backup and recovery, account recovery, privacy review and operational monitoring remain unresolved. A clinically useful forecasting system would also require consented longitudinal data, reliable point-in-time availability and revisions, observed outcome coverage, independent participant/time validation and clinical evaluation. These are future requirements, not evidence of current predictions.
 
-Use a fresh terminal so demo settings do not affect editable tests:
-
-```powershell
-cd backend
-$env:APP_ENV='development'
-$env:DATA_MODE='local'
-$env:DATABASE_URL='sqlite://'
-./.venv/Scripts/python -m pytest -q
-./.venv/Scripts/python -m pip check
-cd ../frontend
-node node_modules/vitest/vitest.mjs run --maxWorkers=1
-npm.cmd audit
-```
-
-The [Phase 2 release-readiness review](docs/RELEASE_READINESS.md) records current Windows/Ubuntu evidence, safe reproduction commands, accessibility gaps and release blockers. The [portfolio review](docs/PORTFOLIO_READINESS.md) retains the timed demonstration. The [CI workflow and local browser harness](docs/CI.md) run backend/frontend tests, both production builds and the existing editable browser suite using disposable data. Browser suites require **disposable, separately migrated targets**; the default Playwright URL alone does not prove the database is disposable. Use the harness rather than running mutation suites against a personal or reused instance. The dedicated built-demo browser suite remains a separate check because it requires provisioning.
-
-## Source map and limits
-
-- [Frontend workspace](frontend/src/main.tsx), [API client](frontend/src/api.ts), [tracking validation](frontend/src/tracking.ts) and [synthetic guide](frontend/src/DemoGuide.tsx).
-- [API/models](backend/app/main.py), [daily revisions](backend/app/prospective.py), [demo boundary](backend/app/deployment.py) and [migrations](backend/alembic/versions).
-- [Current revision-aware research baseline](docs/ML_RESEARCH_BASELINE.md), [research presentation](docs/RESEARCH_PRESENTATION.md), [final audit](docs/FINAL_PROJECT_AUDIT.md) and [Sprint 18 remediation](docs/AUDIT_REMEDIATION.md).
-- [Historical README/sprint results](docs/SPRINT_HISTORY.md) are archived separately; they are not current verification.
-
-Real-data research remains blocked on suitable independently verified outcomes, genuine study consent/governance and prospective/statistical validation. Hosted PostgreSQL/TLS/roles/backup operations remain unverified. Screen readers, alternate browsers, real-device handoffs and task-based migraine-time comfort need manual review. Support ordering is deterministic; calling, SMS and sharing require user action and establish no delivery or monitoring guarantee. Do not activate emergency or contact links during a demonstration. No clinical, accessibility-certification or production-security claim is made.
+Actual energy research uses Candanedo (2017), [UCI Appliances Energy Prediction](https://doi.org/10.24432/C5VC8G), **CC BY 4.0**. Wine is a bundled nonclinical benchmark; fictional experiments are explicitly labelled. See the [portfolio and interview summary](docs/PROJECT_PORTFOLIO.md) and [research transferability report](ml/reports/28_migraine_research_transferability.md).
