@@ -1,0 +1,16 @@
+{
+  "framework": "vite",
+  "installCommand": "npm ci",
+  "buildCommand": "npx tsc --noEmit && npx vite build hosted --config vite.config.ts",
+  "outputDirectory": "hosted/dist",
+  "functions": {"api/sandbox.mjs": {"maxDuration": 90}},
+  "headers": [{
+    "source": "/(.*)",
+    "headers": [
+      {"key": "Content-Security-Policy", "value": "default-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"},
+      {"key": "Permissions-Policy", "value": "geolocation=(), camera=(), microphone=()"},
+      {"key": "Referrer-Policy", "value": "same-origin"},
+      {"key": "X-Content-Type-Options", "value": "nosniff"}
+    ]
+  }]
+}
