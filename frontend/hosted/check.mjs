@@ -86,36 +86,120 @@ try {
   browser = await chromium.launch({channel:process.env.CHROME_CHANNEL || 'chrome',headless:true,
     args:['--no-proxy-server','--ignore-certificate-errors-spki-list='+pin,
       '--host-resolver-rules=MAP fiction.vercel.app 127.0.0.1:'+site.address().port+', MAP * ~NOTFOUND']})
+  const button = (page,name) => page.getByRole('button',{name,exact:true})
+  async function navigate(page,name) {
+    if (await button(page,'Menu').isVisible()) await button(page,'Menu').click()
+    await page.getByRole('navigation').getByRole('button',{name,exact:true}).click()
+    await expect(page.locator('h1')).toHaveText(name==='Overview'?'A gentler day, Alex.':name)
+    await checkLayout(page)
+  }
+  async function checkLayout(page) {
+    assert(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth), 'Horizontal overflow')
+    await expect(page.locator('textarea, input, a[href^="tel:"], a[href^="sms:"]')).toHaveCount(0)
+  }
+  async function compare(page,width) {
+    if (!process.env.PORTFOLIO_DIST) return
+    const original = await browser.newPage({viewport:{width,height:850}})
+    await original.route('**/*', async route=>{
+      const url = new URL(route.request().url())
+      if (url.origin !== origin || (url.pathname!=='/' && !/^\/assets\/[\w-]+\.(css|js)$/.test(url.pathname))) return route.abort()
+      await route.fulfill({path:process.env.PORTFOLIO_DIST+(url.pathname==='/'?'/index.html':url.pathname)})
+    })
+    await original.goto(origin)
+    await button(original,'Explore Demo').click()
+    await expect(original.locator('.hero')).toBeVisible()
+    const styles = p=>p.evaluate(()=>['aside','.brand','.main-navigation','.hero','h1','.mode-button','.calendar'].map(sel=>{
+      const style = getComputedStyle(document.querySelector(sel))
+      return [sel,style.display,style.fontFamily,style.fontSize,style.color,style.backgroundColor,style.borderRadius]
+    }))
+    assert.deepEqual(await styles(page),await styles(original))
+    assert.deepEqual(await page.locator('nav button').allTextContents(),await original.locator('nav button').allTextContents())
+    for (const sel of ['aside','.hero','.main-shell']) {
+      assert.equal((await page.locator(sel).boundingBox()).width,(await original.locator(sel).boundingBox()).width)
+    }
+    if (process.env.CAPTURE_DIR) {
+      for (const [label,view] of [['original',original],['hosted',page]]) {
+        await view.evaluate(()=>scrollTo(0,0))
+        await view.screenshot({path:process.env.CAPTURE_DIR+'/'+label+width+'.png'})
+      }
+    }
+    await original.close()
+    console.log('Matched original portfolio styles, widths and navigation at',width)
+  }
+  const failures = []
   async function visitor(width) {
     const page = await browser.newPage({viewport:{width,height:850}, serviceWorkers:'block'})
-    page.setDefaultTimeout(8000)
-    page.on('response', res => {if (res.status() >= 403) console.log(res.url(),res.status())})
+    page.setDefaultTimeout(10000)
+    page.on('pageerror',e=>failures.push(e.name))
+    page.on('request',r=>{
+      const url=new URL(r.url())
+      if (url.origin!==origin || (url.pathname.startsWith('/api/') && url.pathname!=='/api/sandbox')) failures.push(url.pathname)
+    })
     await page.goto(origin)
-    await page.getByText('Start a fictional diary').click()
-    await expect(page.getByText('Diary · 0 of 6')).toBeVisible()
+    await button(page,'Explore Demo').click()
+    await expect(page.getByText('Live diary · 0 of 6')).toBeVisible()
     const cookies = await page.context().cookies()
     assert.equal(cookies.length,2)
     assert(cookies.every(c => c.secure && c.httpOnly && c.sameSite==='Strict'))
-    assert(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth))
+    await checkLayout(page)
+    await compare(page,width)
     return page
   }
-  const a = await visitor(1100)
-  await a.getByRole('button',{name:/Episode/}).click()
-  await expect(a.getByText('1. Fictional episode example')).toBeVisible()
+  const a = await visitor(1280)
+  await button(a,'Add episode example').click()
+  await expect(a.getByText('Fictional episode example')).toBeVisible()
   await a.reload()
-  await expect(a.getByText('1. Fictional episode example')).toBeVisible()
+  await expect(a.getByText('Fictional episode example')).toBeVisible()
   const b = await visitor(375)
+  await navigate(a,'Calendar')
+  await expect(a.locator('.calendar-marker')).toHaveText('1')
+  await expect(a.getByText('Fictional episode example')).toBeVisible()
+  await navigate(a,'Migraine diary')
   await a.getByLabel('Change entry 1').selectOption('wellness_example')
-  await expect(a.getByText('1. Fictional wellness example')).toBeVisible()
+  await expect(a.getByText('Fictional wellness example')).toBeVisible()
+  await navigate(a,'Wellness')
+  await expect(a.getByText('Fictional wellness example')).toBeVisible()
   await a.getByLabel('Delete entry 1').click()
-  await expect(a.getByText('Diary · 0 of 6')).toBeVisible()
-  await b.getByRole('button',{name:/Check-in/}).click()
-  await b.getByText('Clear diary').click()
-  await expect(b.getByText('22 actions left')).toBeVisible()
-  await a.getByText('End session').click()
-  await expect(a.getByText('Start a fictional diary')).toBeVisible()
-  assert.equal((await a.context().cookies()).length,0)
-  console.log('Passed relay guards, cookie flags, isolation, CRUD, reload, reset, mobile width and revocation')
+  await expect(a.getByText('Live diary · 0 of 6')).toBeVisible()
+  await navigate(b,'Daily status')
+  await button(b,'Add check-in example').click()
+  await expect(b.getByText('Fictional check-in example')).toBeVisible()
+  await navigate(b,'Wellness')
+  await button(b,'Add wellness example').click()
+  await expect(b.getByText('Live diary · 2 of 6')).toBeVisible()
+  await checkLayout(b)
+  await navigate(b,'Insights')
+  const liveCounts = b.getByLabel('Live session statistics').locator('.stats b')
+  await expect(liveCounts).toHaveText(['0','1','1'])
+  await b.getByText('Explore illustrative charts and pattern insights').click()
+  await b.getByLabel('Example window').selectOption('7')
+  await expect(b.locator('.pattern-chart > div')).toHaveCount(7)
+  await expect(liveCounts).toHaveText(['0','1','1'])
+  await checkLayout(b)
+  await b.getByLabel('Color theme').selectOption('dark')
+  await button(b,'Enter Attack Mode').click()
+  await expect(b.locator('html')).toHaveAttribute('data-theme','attack')
+  await button(b,'Show support card').click()
+  await expect(b.getByText('Quiet company')).toBeVisible()
+  await checkLayout(b)
+  await button(b,'Exit Attack Mode').click()
+  await expect(b.locator('html')).toHaveAttribute('data-theme','dark')
+  for (const name of ['Early symptoms','Caregiver profile','Trusted contacts','Support feedback','Settings','Account','Calendar','Migraine diary']) await navigate(b,name)
+  for (let i=3;i<=6;i++) {
+    await button(b,'Add episode example').click()
+    await expect(b.getByText('Live diary · '+i+' of 6')).toBeVisible()
+  }
+  await expect(button(b,'Add episode example')).toBeDisabled()
+  await button(b,'Clear diary').click()
+  await expect(b.getByText('17 actions left')).toBeVisible()
+  await expect(b.getByText('Live diary · 0 of 6')).toBeVisible()
+  for (const page of [a,b]) {
+    await button(page,'End session').click()
+    await expect(button(page,'Explore Demo')).toBeVisible()
+    assert.equal((await page.context().cookies()).length,0)
+  }
+  assert.deepEqual(failures,[])
+  console.log('Passed relay guards, cookie flags, isolation, CRUD, recovery, calendar, analytics, safe Attack Mode, capacity, reset and revocation')
 } finally {
   await browser?.close()
   site?.close()
