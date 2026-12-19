@@ -1,6 +1,6 @@
 # Supabase staging provisioning review
 
-**Existing installation complete.** The operator confirmed both restricted roles, the dedicated schema, revision 010, grants, TLS and the persistence and cleanup test. The procedures below are historical setup and recovery references. Do not rerun Apply or Resume to investigate the [Chrome connection failure](PRIVATE_STAGE_HOSTING.md).
+**Existing installation complete.** The operator confirmed both restricted roles, the dedicated schema, revision 010, grants, TLS and the persistence and cleanup test. The procedures below are historical setup and recovery references. Do not rerun Apply or Resume for the [private browser rehearsal](PRIVATE_STAGE_HOSTING.md).
 
 Phase 19C permits existing PUBLIC TEMP only for the dedicated fictional staging project. Keep both public demos and personal databases separate.
 

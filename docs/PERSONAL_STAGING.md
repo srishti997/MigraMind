@@ -1,6 +1,6 @@
 # Private fictional account rehearsal
 
-For the provisioned revision 010 project see [the current WSL2 and Chrome status](PRIVATE_STAGE_HOSTING.md). Chrome verification is blocked by `ERR_EMPTY_RESPONSE`. Skip the original provisioning instructions below.
+The revision 010 project passed the [private WSL2 and Chrome rehearsal](PRIVATE_STAGE_HOSTING.md), including restart persistence, account isolation and PostgreSQL cleanup. Keep this environment restricted to fictional data. Skip the original provisioning instructions below.
 
 Keep the two public demos, the personal database and all research separate. Only use an empty, independently identified staging database, synthetic presets and assigned tester-00@example.test through tester-99@example.test identities. Use random test passwords. No real mail, medical information, contacts, location, clinical estimates or external communication. Assignment and mailbox custody are external operator responsibilities. Anybody with the mailbox private key can reset any tester account.
 
