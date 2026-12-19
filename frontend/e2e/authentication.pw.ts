@@ -8,13 +8,32 @@ test('real local API: two accounts stay isolated; logout, consent and deletion w
  const records=[Object.assign(syntheticCleanup.track(a,`synthetic-a-${suffix}@example.test`,password),{name:'Synthetic Alpha'}),Object.assign(syntheticCleanup.track(b,`synthetic-b-${suffix}@example.test`,password),{name:'Synthetic Beta'})];
   for(const record of records){
    const {context,email,name}=record;
-   const page=await context.newPage();await page.goto('/');await page.getByRole('button',{name:'Create a new account'}).click();
+   const page=await context.newPage();await page.goto('/');
+   await expect(page.getByRole('button',{name:'Sign in',exact:true})).toBeVisible();
+   await expect(page.getByRole('navigation')).toHaveCount(0);
+   await page.getByRole('button',{name:'Create a new account'}).click();
    await page.getByLabel('Display name',{exact:true}).fill(name);await page.getByLabel('Email',{exact:true}).fill(email);await page.getByLabel('Password',{exact:true}).fill(password);
    record.attempted=true;await page.getByRole('button',{name:'Create account',exact:true}).click();
    await expect(page.getByRole('heading',{name:`A gentler day, ${name}.`})).toBeVisible();
    const cookies=await context.cookies();expect(cookies.find(c=>c.name==='migramind_session')?.httpOnly).toBe(true);
   }
   let pa=a.pages()[0];const pb=b.pages()[0];
+  await navigate(pa,'Caregiver profile');
+  const support=pa.getByLabel('What helps me feel supported');
+  await expect(support).toHaveValue('');
+  await expect(pa.getByLabel('Your name',{exact:true})).toHaveValue('Synthetic Alpha');
+  await pa.getByLabel('Your name',{exact:true}).fill('Synthetic card label');
+  await support.fill('Synthetic support note');
+  await pa.getByRole('button',{name:'Save my preferences',exact:true}).click();
+  await expect(pa.getByText('Your support preferences have been saved.')).toBeVisible();
+  await navigate(pb,'Caregiver profile');
+  await expect(pb.getByLabel('What helps me feel supported')).toHaveValue('');
+  await navigate(pb,'Account');
+  await pb.getByLabel('Account display name').fill('Synthetic Renamed');
+  await pb.getByRole('button',{name:'Save account'}).click();
+  await expect(pb.getByText('Account updated.')).toBeVisible();
+  await navigate(pb,'Overview');
+  await expect(pb.locator('main h1')).toHaveText('A gentler day, Synthetic Renamed.');
   // Regression: a restored session must render even when privacy policy blocks messaging.
   const renderErrors:string[]=[];
   pa.on('pageerror',error=>renderErrors.push(error.message));
@@ -25,6 +44,9 @@ test('real local API: two accounts stay isolated; logout, consent and deletion w
   });
   await pa.reload();
   await expect(pa.getByRole('heading',{name:'A gentler day, Synthetic Alpha.'})).toBeVisible();
+  await navigate(pa,'Caregiver profile');
+  await expect(support).toHaveValue('Synthetic support note');
+  await expect(pa.getByLabel('Your name',{exact:true})).toHaveValue('Synthetic card label');
   for(const name of ['Migraine diary','Calendar','Insights','Overview']){
    await navigate(pa,name);
    await expect(pa.locator('main h1')).toBeVisible();
@@ -69,7 +91,7 @@ test('real local API: two accounts stay isolated; logout, consent and deletion w
   await expect(stale.getByRole('button',{name:'Sign in',exact:true})).toBeVisible();
   await expect(stale.getByText('Synthetic Alpha contact',{exact:true})).toHaveCount(0);
   await pb.getByRole('button',{name:'Sign out',exact:true}).click();await expect(pb.getByRole('button',{name:'Sign in',exact:true})).toBeVisible();expect(await pb.getByRole('navigation').count()).toBe(0);
-  await pb.getByLabel('Email',{exact:true}).fill(records[1].email);await pb.getByLabel('Password',{exact:true}).fill(password);await pb.getByRole('button',{name:'Sign in',exact:true}).click();await expect(pb.getByRole('heading',{name:'A gentler day, Synthetic Beta.'})).toBeVisible();
+  await pb.getByLabel('Email',{exact:true}).fill(records[1].email);await pb.getByLabel('Password',{exact:true}).fill(password);await pb.getByRole('button',{name:'Sign in',exact:true}).click();await expect(pb.getByRole('heading',{name:'A gentler day, Synthetic Renamed.'})).toBeVisible();
   await pb.getByRole('button',{name:'Enter Attack Mode'}).click();await expect(pb.getByRole('link',{name:/Emergency call/})).toHaveAttribute('href','tel:112');await pb.getByRole('button',{name:'Exit Attack Mode'}).click();
   await navigate(pb,'Account');await pb.getByLabel('Current password',{exact:true}).fill(password);await pb.getByLabel('Type DELETE to confirm').fill('DELETE');await pb.getByRole('button',{name:'Permanently delete my account'}).click();await expect(pb.getByRole('button',{name:'Sign in',exact:true})).toBeVisible();records[1].deleted=true;
 });

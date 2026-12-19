@@ -4,7 +4,8 @@ import {Activity, ArrowUpRight, BookOpen, CalendarDays, ChevronLeft, ChevronRigh
 
 const nav=[['Overview',LayoutDashboard],['Daily status',Leaf],['Migraine diary',BookOpen],['Calendar',CalendarDays],['Insights',Activity],['Wellness',Leaf],['Early symptoms',Activity],['Trusted contacts',Users],['Caregiver profile',Heart],['Support feedback',BookOpen],['Settings',Settings],['Account',ShieldCheck]] as const;
 
-export function Sidebar({page, navigate, name, fictional, demo, inert}: {
+export function Sidebar({page, navigate, name, fictional, demo, inert, pages}: {
+  pages?: readonly string[]
   page: string; navigate: (page:string)=>void; name:string; fictional:boolean; demo:boolean; inert?:boolean
 }) {
   const [menuOpen,setMenuOpen] = useState(false)
@@ -17,7 +18,7 @@ export function Sidebar({page, navigate, name, fictional, demo, inert}: {
     <button type="button" className="mobile-menu-toggle secondary" aria-expanded={menuOpen}
       aria-controls="main-navigation" onClick={()=>setMenuOpen(open=>!open)}>{menuOpen?'Close menu':'Menu'}</button>
     <nav id="main-navigation" className="main-navigation" data-open={menuOpen} aria-label="Main navigation">
-      {nav.map(([n,Icon])=><button key={n} aria-current={page===n?'page':undefined}
+      {nav.filter(([n])=>!pages || pages.includes(n)).map(([n,Icon])=><button key={n} aria-current={page===n?'page':undefined}
         className={page===n?'active':''} onClick={()=>{navigate(n);setMenuOpen(false)}}>
         <Icon size={20}/>{n}{page===n&&<span className="nav-dot"/>}
       </button>)}
