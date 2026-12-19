@@ -1,0 +1,41 @@
+# Personal MigraMind deployment readiness · Phase 17
+
+**Decision — local fictional testing passes. Public use with real health data remains blocked.** This assessment covers the original personal application in the working tree based on `79cfb47`. Both deployed demos remain separate. No existing database is needed for testing.
+
+## Reusable application
+
+The personal build starts at `frontend/index.html` → `src/bootstrap.tsx` → `Authentication`. Anonymous visitors receive a CSRF bootstrap session and must sign in or register before the private workspace mounts. A valid session can resume without another login. The authenticated user ID keys the React workspace. The personal API is `backend/app/main.py` and uses the regular Alembic chain through revision `010`. The fictional relay, preset API, Render SQLite launcher and hosted migrations cannot provide these accounts.
+
+Use the ordinary frontend build (`npm ci`, `npm run build`, output `dist`) with demo flags unset and a same-origin API. The committed Vercel configuration intentionally builds the public sandbox. Do not change it to deploy personal accounts. Never point a rehearsal at the default SQLite path, run a fixture seed, adopt unassigned historical rows or import records from either demo.
+
+- The dashboard and sidebar now follow the authenticated display name even while editing the caregiver card. Registration and account updates trim names and reject whitespace-only values. A new account sees its own name with blank support fields. Reading an empty profile no longer creates a row. Existing saved names and preferences remain intact.
+- The caregiver form sends only editable fields. An earlier GET response included database identifiers rejected by the strict PUT schema. Profiles, contacts, consent, support preferences and feedback use owner checks. Consent alone does not provide caregiver access.
+- Episodes, wellness, early observations and daily check-ins are owner-scoped. Calendar entries use that account's diary and wellness records. Summary and pattern routes use the signed-in account. No demo history is loaded. Appearance is a browser-wide setting, explicitly labeled as shared. Accessibility and support preferences belong to the account.
+- New registrations require 15–128 characters. Existing logins retain their previous password compatibility. Argon2id uses 64 MiB, three passes and two lanes. The server rehashes eligible passwords at login. See [OWASP authentication guidance](https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html) and [password storage](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html).
+
+## Verification with fictional data only
+
+- 253 selected backend tests passed, including ownership in both directions, CSRF, auth guard ordering, idle expiry, session revocation, account deletion, tracking, analytics, support, migration and existing sandbox regressions. One existing Starlette TestClient warning.
+- 199 frontend tests passed across personal/default, synthetic, portfolio and read-only suites. TypeScript, personal and hosted builds passed. Two loopback Chrome cases used fresh migrated SQLite databases. They covered the sign-in gate, signup, display-name changes, caregiver card saving and reload, two accounts, navigation, consent, logout across tabs, login, deletion and the episode lifecycle.
+- A separate temporary local PostgreSQL 17 cluster accepted migrations through `010`. Two fictional users exercised the real FastAPI routes with a separate non-owner runtime role. Cross-account record deletion was rejected. Diary, wellness, early symptoms and caregiver data survived a database server restart and fresh login. One account could be deleted while the other remained accessible. The cluster was removed. This was loopback without database TLS. The test runtime grants were broader than a final role should have. Hosted TLS, load, pooling, provider recovery and backups remain untested.
+
+## Persistent hosting options
+
+Prefer a separate single-origin HTTPS application serving the personal static build and FastAPI under `/api`, with a dedicated managed PostgreSQL database in the same region. Keep database traffic private where supported. Use verified TLS, separate migration and least-privilege runtime roles, and no database credentials in browser bundles. Reuse the current account service rather than adding another identity provider during the migration.
+
+| Option | Indicative cost and use |
+|---|---|
+| Local loopback with disposable databases | ₹0 incremental hosting cost. Best current development choice. |
+| Separate free web service and [Supabase Free Postgres](https://supabase.com/pricing) | Potentially ₹0 inside quotas, for fictional staging only. 500 MB database, inactivity pauses after a week. Disable unintended public Data API access. Verify connectivity, restore strategy and cross-provider transfer. [Render Free](https://render.com/docs/free) has shared instance hours, ephemeral files and a 30-day free database lifetime. |
+| [Render paid app and PostgreSQL](https://render.com/pricing) | Starting compute estimate US$7 + US$6/month plus database storage at US$0.30/GB. This is a cost floor. Validate memory under concurrent password hashing and size accordingly. |
+| [Supabase Pro](https://supabase.com/pricing) and separate web compute | From US$25/month for the database platform with seven days of daily backups, plus app hosting. |
+
+Prices exclude tax, exchange fees, optional services, email, monitoring, compliance requirements and overages. No plan alone establishes suitability for health records.
+
+## Shortest safe release path
+
+1. **Define the audience and data obligations.** Start with a private, invite-only pilot using fictional accounts. Decide who administers records and which jurisdictions apply. Review provider terms, data location, subprocessors, required agreements, privacy notices, consent, retention, incident response and deletion obligations before collecting real information. Exclude research exports, predictions, real calls, SMS, contacts sharing and location actions from the deployment surface until separately reviewed. Existing local manual actions remain in the original source.
+2. **Build a separate production boundary.** Current `SecuritySettings` and `app.serve` deliberately require synthetic mode in production. The Vercel demo relay only knows sandbox operations. Never expose development mode or relax the demo guard. Implement a separate validated personal configuration and startup entry, explicit verified target, readiness checks, HTTPS-only ingress, trusted proxy allowlist, exact Host/Origin checks, no-store responses and restricted CORS. Prevent direct backend bypass. Test secure host-only cookies, CSRF on reads and writes, logout and multi-tab invalidation behind the actual proxy.
+3. **Harden authentication.** Add verified signup, breached-password checks, rate-limited single-use recovery, session invalidation after reset, and an MFA policy. The current 15-minute IP and account windows (30 and 10) are process-local. Add shared throttling, trustworthy client addressing, request size and concurrent hashing limits. Enforce server-side idle expiry in production alongside the absolute expiry (default 12 hours). The 30-minute idle feature is currently restricted to local testing. See [OWASP session guidance](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html).
+4. **Prove data protection and recovery.** Session identifiers are hashed, cookies are HttpOnly and login rotates identifiers. Password hashing does not encrypt health fields or exported JSON. Verify storage and backup encryption, key access and rotation, redacted logs, access auditing, restore drills and isolation across all routes. Review whether field encryption is required. Current password-confirmed deletion removes owned rows and sessions from the active database. Define backup expiration and prevent restoration from resurrecting deleted accounts.
+5. **Run a private hosted rehearsal.** Use a newly provisioned isolated database, migrations and identical production controls. Repeat two-user tests, recovery, deletion, restore, rate-limit and proxy checks before a separately authorized release. Keep both public demos on their existing projects.

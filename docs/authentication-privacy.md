@@ -8,7 +8,7 @@ Sprint 14 tightens this policy without authorizing production use: see [SECURITY
 
 ## Architecture
 
-- `app/auth.py` handles registration, login, logout, account settings/deletion and consent. Passwords use Argon2id (64 MiB, three passes, two lanes), with automatic rehash on successful login when parameters change. Passwords are 12–128 characters at registration. No default accounts or passwords exist.
+- `app/auth.py` handles registration, login, logout, account settings/deletion and consent. Passwords use Argon2id (64 MiB, three passes, two lanes), with automatic rehash on successful login when parameters change. Passwords are 15–128 characters at registration. Existing passwords still work at login. No default accounts or passwords exist.
 - A fresh 256-bit opaque identifier is issued on registration/login, replacing the previous session. Only its SHA-256 digest is stored. The session cookie is HttpOnly, host-only, Path `/`, SameSite Lax. `APP_ENV=production` enables Secure and the `__Host-` cookie prefix; HTTPS infrastructure is required. Cookies contain no health information.
 - Sessions expire absolutely after `SESSION_HOURS` (default 12). Anonymous CSRF bootstrap sessions expire after one hour. Logout revokes the current database session; account deletion revokes every session for that account. There is no prediction-based expiry or attack termination.
 - `GET /api/auth/session` returns the signed-in account (or null) and a random session-bound CSRF token. The frontend keeps this token in memory. All mutations, including login/registration, require the token in `X-CSRF-Token` and an exact allowed `Origin`. CORS allows credentials only for configured origins. Cookies alone and SameSite alone are insufficient to make mutations.

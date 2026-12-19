@@ -67,7 +67,10 @@ test('registration uses an explicit detailed entry flow',async()=>{
  render(<Authentication/>);await screen.findByRole('button',{name:'Sign in'});
  fireEvent.click(screen.getByRole('button',{name:'Create a new account'}));
  expect(screen.getByLabelText('Display name')).toBeRequired();
- expect(screen.getByLabelText('Password')).toHaveAttribute('minLength','12');
+ expect(screen.getByLabelText('Password')).toHaveAttribute('minLength','15');
+ fireEvent.click(screen.getByRole('button',{name:'Use an existing account'}));
+ expect(screen.getByLabelText('Password')).toHaveAttribute('minLength','1');
+ fireEvent.click(screen.getByRole('button',{name:'Create a new account'}));
  expect(screen.getByText(/Old local records remain unassigned/)).toBeVisible();
 });
 test('hide mounted health screens at the server session deadline',async()=>{

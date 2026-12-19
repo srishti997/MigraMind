@@ -1,28 +1,13 @@
-.fiction {max-width: 920px; padding-block: clamp(24px, 5vw, 64px)}
-.fiction .demo-bar, .demo-row {display:flex; align-items:center; flex-wrap:wrap; justify-content:space-between; gap:12px; margin:20px 0}
-.fiction .demo-bar:first-child {margin:0 0 42px; border-bottom:1px solid var(--border); padding-bottom:18px}
-.demo-bar strong {display:flex; align-items:center; gap:8px; font: bold 24px Georgia,serif}
-.demo-bar span, .demo-note, .demo-presets span {font-size:14px; color:var(--muted-readable)}
-.demo-intro {margin:12px 0 24px; max-width:55ch; font-size:18px}
-.demo-presets {display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin-bottom:24px}
-.fiction .demo-presets button {display:grid; grid-template-columns:1fr auto; align-items:center; gap:8px; text-align:left; padding:20px; background:#efded4}
-.fiction .demo-presets button:nth-child(2) {background:#f7eacb}
-.fiction .demo-presets button:nth-child(3) {background:var(--secondary)}
-.demo-presets button:enabled:hover {border-color:var(--primary)}
-.demo-presets strong,.demo-presets span {grid-column:1/-1}
-.demo-presets span {color:var(--text)}
-.demo-presets svg:last-child {grid-column:2; grid-row:1}
-.fiction section .demo-bar {margin:0 0 12px}
-.demo-row {border-top:1px solid var(--border); padding-top:16px; margin:16px 0 0}
-.demo-row span {flex:1}
-.demo-row select {width:auto; min-height:44px}
-.demo-note {margin-top:40px; border-top:1px solid var(--border); padding-top:18px}
-.fiction [role=status]:not(:empty) {margin-bottom:14px}
-@media(max-width:650px) {
-  .demo-presets {grid-template-columns:1fr}
-  .fiction .demo-presets button {grid-template-columns:auto 1fr auto; gap:8px 14px; padding:14px}
-  .demo-presets strong {grid-column:2}
-  .demo-presets svg:last-child {grid-column:3}
-  .demo-row span {flex-basis:100%}
-  .fiction section {padding:16px}
-}
+.hosted .hosted-entry {display:flex; flex-wrap:wrap; align-items:center; gap:12px}
+.hosted-entry .entrybody {flex:1 1 150px}
+.hosted-entry .actions {margin:0; align-items:center}
+.hosted-entry select {width:auto; min-height:44px}
+.hosted .demo-guide [role=status]:empty {display:none}
+.hosted .demo-guide [role=status] {margin-top:10px}
+.hosted .insights-section {margin-top:24px}
+.hosted-sequence {display:flex; flex-wrap:wrap; gap:12px; padding:0; margin:16px 0}
+.hosted-sequence li {display:flex; gap:8px; align-items:center; background:var(--secondary); border-radius:var(--radius-sm); padding:12px}
+.hosted-example summary {cursor:pointer; font-weight:600; padding-block:10px}
+.hosted-example .notice {margin-top:12px}
+.hosted-example select {max-width:180px}
+.hosted .panel + .panel, .hosted .panel + .support-banner {margin-top:20px}

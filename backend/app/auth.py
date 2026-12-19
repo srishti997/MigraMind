@@ -8,7 +8,8 @@ from threading import Lock
 from argon2 import PasswordHasher, Type
 from argon2.exceptions import VerificationError, InvalidHashError
 from fastapi import Depends, HTTPException, Request, Response
-from pydantic import BaseModel, ConfigDict, Field, StrictBool, field_validator
+from pydantic import BaseModel, ConfigDict, Field, StrictBool, StringConstraints, field_validator
+from typing import Annotated
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy import text
 from .security import SecuritySettings
@@ -41,12 +42,15 @@ class Credentials(BaseModel):
         if value.count('@') != 1 or not all(value.split('@')) or any(c.isspace() for c in value):
             raise ValueError('Enter an email address')
         return value
+DisplayName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
+
 class Registration(Credentials):
-    password: str = Field(min_length=12, max_length=128, repr=False)
-    display_name: str = Field(min_length=1, max_length=100)
+    # Only new passwords use the single-factor minimum. Existing logins still work.
+    password: str = Field(min_length=15, max_length=128, repr=False)
+    display_name: DisplayName
 class AccountUpdate(BaseModel):
     model_config = ConfigDict(extra='forbid')
-    display_name: str = Field(min_length=1, max_length=100)
+    display_name: DisplayName
 class DeleteAccount(BaseModel):
     model_config = ConfigDict(extra='forbid')
     password: str = Field(min_length=1, max_length=128, repr=False)
@@ -79,7 +83,7 @@ class Limiter:
     def clear(self): self.windows.clear()
 
 class Authentication:
-    def __init__(self, app, db, User, LoginSession, Consent, Contact, models, settings=None, clock=None):
+    def __init__(self, app, db, User, LoginSession, Consent, Contact, models, settings=None, clock=None, staging=None):
         self.limiter = Limiter()
         settings = settings or SecuritySettings.load()
         secure = settings.production
@@ -113,7 +117,14 @@ class Authentication:
             if not row or not secrets.compare_digest(token.encode('utf-8'), row.csrf_token.encode()): raise HTTPException(403, 'Refresh the page and try again')
         def require_user(request: Request, s=Depends(db)):
             row = session(request, s)
-            user = s.get(User, row.user_id) if row and row.user_id else None
+            if staging and row and row.user_id and request.method != 'GET':
+                # Serialize mutations with reset/deletion, always locking the user first.
+                user = s.get(User, row.user_id, with_for_update=True)
+                row = session(request, s, lock=True)
+                if not row or not user or row.user_id != user.id:
+                    raise HTTPException(401, 'Sign in to continue')
+            else:
+                user = s.get(User, row.user_id) if row and row.user_id else None
             if not user: raise HTTPException(401, 'Sign in to continue')
             if settings.synthetic_demo and user.email != DEMO_EMAIL:
                 raise HTTPException(401, 'Sign in to the synthetic demonstration')
@@ -141,15 +152,20 @@ class Authentication:
             s.add(row); s.commit()
             response.set_cookie(cookie, raw, httponly=True, secure=secure, samesite='lax', path='/', max_age=ttl*3600 if user else 3600)
             return state(row,user,stamp)
-        def attempts(request, email=''):
+        passwords = staging.passwords if staging else hasher
+        def attempts(request, s, email=''):
+            if staging:
+                return staging.limit(s, request, email)
             self.limiter.check(('ip', request.client.host if request.client else 'unknown'), 30)
             if email: self.limiter.check(('account',digest(email)),10)
+        if staging:
+            staging.register_routes(app, db, session, csrf)
         @app.get('/api/auth/session')
         def bootstrap(request: Request, response: Response, s=Depends(db)):
             row = session(request,s)
             if row:
                 return state(row,s.get(User,row.user_id) if row.user_id else None,current_time())
-            attempts(request)
+            attempts(request,s)
             # Expired sessions are removed; opaque identifiers never reused on login.
             s.query(LoginSession).filter(LoginSession.expires_at < current_time().isoformat()).delete()
             return issue(s,response)
@@ -181,9 +197,9 @@ class Authentication:
             return result
         @app.post('/api/auth/register', status_code=201)
         def register(data:Registration, request:Request, response:Response, s=Depends(db)):
-            if settings.synthetic_demo: raise HTTPException(403, 'Registration is disabled in the synthetic demonstration')
+            if staging or settings.synthetic_demo: raise HTTPException(403, 'Registration is disabled in the synthetic demonstration')
             previous=session(request,s); csrf(request,previous)
-            attempts(request,data.email)
+            attempts(request,s,data.email)
             password_hash=hasher.hash(data.password)
             user=User(email=data.email,display_name=data.display_name,password_hash=password_hash,created_at=now().isoformat())
             s.add(user)
@@ -196,12 +212,18 @@ class Authentication:
             if settings.synthetic_demo and data.email != DEMO_EMAIL:
                 raise HTTPException(401, 'Use the provided synthetic demonstration account')
             previous=session(request,s); csrf(request,previous)
-            attempts(request,data.email)
-            user=s.query(User).filter_by(email=data.email).first()
-            try: valid=hasher.verify(user.password_hash if user else DUMMY_HASH,data.password)
+            if staging and previous.user_id is not None:
+                raise HTTPException(409, 'Sign out first')
+            attempts(request,s,data.email)
+            query=s.query(User).filter_by(email=data.email)
+            if staging:
+                staging.identity(data.email)
+                query=query.with_for_update()
+            user=query.first()
+            try: valid=passwords.verify(user.password_hash if user else DUMMY_HASH,data.password)
             except (VerificationError,InvalidHashError): valid=False
             if not user or not valid: raise HTTPException(401,'Email or password is incorrect')
-            if not settings.synthetic_demo and hasher.check_needs_rehash(user.password_hash): user.password_hash=hasher.hash(data.password)
+            if not settings.synthetic_demo and hasher.check_needs_rehash(user.password_hash): user.password_hash=passwords.hash(data.password)
             return issue(s,response,user,previous)
         @app.post('/api/auth/logout',status_code=204)
         def logout(request:Request,response:Response,user=Depends(require_user),s=Depends(db)):
@@ -211,8 +233,10 @@ class Authentication:
         def logout_all(data:PasswordConfirmation,request:Request,response:Response,user=Depends(require_user),s=Depends(db)):
             if settings.synthetic_demo:
                 raise HTTPException(403,'Signing out all sessions is unavailable in the shared synthetic demonstration')
-            attempts(request,user.email)
-            try: valid=hasher.verify(user.password_hash,data.password)
+            attempts(request,s,user.email)
+            if staging:
+                user = require_user(request, s)  # Recheck after committing the shared limit.
+            try: valid=passwords.verify(user.password_hash,data.password)
             except (VerificationError,InvalidHashError): valid=False
             if not valid: raise HTTPException(400,'Password confirmation failed')
             s.query(LoginSession).filter_by(user_id=user.id).delete(synchronize_session=False)
@@ -222,11 +246,14 @@ class Authentication:
         def account(user=Depends(require_user)): return public(user)
         @app.put('/api/account')
         def update_account(data:AccountUpdate,user=Depends(require_user),s=Depends(db)):
+            if staging: raise HTTPException(403, 'Fixed fictional identity')
             user.display_name=data.display_name;s.commit();return public(user)
         @app.delete('/api/account',status_code=204)
         def delete_account(data:DeleteAccount,request:Request,response:Response,user=Depends(require_user),s=Depends(db)):
-            attempts(request,user.email)
-            try: valid=hasher.verify(user.password_hash,data.password)
+            attempts(request,s,user.email)
+            if staging:
+                user = require_user(request, s)  # Recheck after committing the shared limit.
+            try: valid=passwords.verify(user.password_hash,data.password)
             except (VerificationError,InvalidHashError): valid=False
             if data.confirmation!='DELETE' or not valid: raise HTTPException(400,'Confirmation or password is incorrect')
             # Order is child-first. Unassigned legacy rows are never touched.

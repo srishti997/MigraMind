@@ -43,7 +43,7 @@ jobs:
           python -m pip --isolated --disable-pip-version-check --no-input --no-cache-dir install --index-url https://pypi.org/simple --only-binary=:all: --timeout 20 --retries 1 pip==26.3
           python -c "from importlib.metadata import version; assert version('pip') == '26.3'"
       - name: Install locked backend and ML dependencies
-        run: python -m pip --isolated --disable-pip-version-check --no-input --no-cache-dir install --index-url https://pypi.org/simple --timeout 20 --retries 1 --resume-retries 0 -r requirements-ml.lock.txt
+        run: python -m pip --isolated --disable-pip-version-check --no-input --no-cache-dir install --index-url https://pypi.org/simple --timeout 20 --retries 1 --resume-retries 0 -r requirements-ml.lock.txt -r requirements-stage.txt
       - name: Check dependency compatibility
         run: python -m pip check
       - name: Verify POSIX read-only synthetic API and fixture

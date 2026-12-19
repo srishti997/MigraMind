@@ -8,6 +8,7 @@ from fastapi import FastAPI, Depends, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 from .security import SecuritySettings, PrivateBoundary
+from .auth import Authentication, DisplayName, owned, owned_row
 from .deployment import database_ready, DemoBoundary, operation_event
 from pydantic import BaseModel, Field, ConfigDict, field_validator
 from .phone import dialable_phone
@@ -42,7 +43,7 @@ class ContactIn(BaseModel):
         return value
 class ProfileIn(BaseModel):
     model_config=ConfigDict(extra="forbid")
-    name: str = Field(min_length=1, max_length=100)
+    name: DisplayName
     support: str = Field(max_length=3000)
     avoid: str = Field(max_length=3000)
     communication: str = Field(default='', max_length=3000)
@@ -75,7 +76,6 @@ async def private_database_errors(request, error):
 app.add_middleware(CORSMiddleware, allow_origins=list(security.origins), allow_methods=['GET','POST','PUT','DELETE'], allow_headers=['Content-Type','X-CSRF-Token'], allow_credentials=True)
 app.add_middleware(DemoBoundary, enabled=security.synthetic_demo, probe=lambda: database_ready(engine, True))
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=list(security.hosts), www_redirect=False)
-from .auth import Authentication, owned, owned_row
 # Account deletion: feedback/episodes before referenced sessions; preferences before contacts.
 auth = Authentication(app, db, User, LoginSession, SharingConsent, Contact,
     [CheckinRevision, DailyCheckin, SupportFeedback, Episode, SupportPreferences, Wellness, EarlySymptom, Profile, AttackSession, Contact], settings=security)
@@ -129,7 +129,9 @@ def delete_contact(id: int, s: Session = Depends(db), user=Depends(require_user)
 def profile(s: Session = Depends(db), user=Depends(require_user)):
     row=owned(s,Profile,user).first()
     if not row and security.synthetic_demo: raise HTTPException(503, 'Demonstration unavailable')
-    if not row: row=Profile(owner_id=user.id,name=user.display_name); s.add(row); s.commit(); s.refresh(row)
+    # Reading a new account must not insert example preferences or freeze its initial name.
+    if not row:
+        return dict(id=None, name=user.display_name, support='', avoid='', communication='', environment='')
     return row
 @app.put('/api/profile')
 def save_profile(data: ProfileIn, s: Session = Depends(db), user=Depends(require_user)):

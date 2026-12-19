@@ -52,6 +52,32 @@ def login(c,email='a@example.test',password=PASSWORD):
     if r.status_code==200:c.headers['X-CSRF-Token']=r.json()['csrf_token']
     return r
 
+def test_personal_signup_defaults_and_profile_identity(clients):
+    from app.main import Profile
+    a,b,factory=clients
+    payload={'email':'fictional@example.test','password':PASSWORD,'display_name':'   '}
+    assert a.post('/api/auth/register',json=payload).status_code==422
+    payload['display_name']='  Fictional One  '
+    assert a.post('/api/auth/register',json={**payload,'password':'x'*14}).status_code==422
+    result=a.post('/api/auth/register',json=payload)
+    assert result.status_code==201
+    a.headers['X-CSRF-Token']=result.json()['csrf_token']
+    assert result.json()['user']['display_name']=='Fictional One'
+    blank=a.get('/api/profile').json()
+    assert blank==dict(id=None,name='Fictional One',support='',avoid='',environment='',communication='')
+    with factory() as s:
+        assert s.query(Profile).count()==0
+    assert a.put('/api/account',json={'display_name':'  '}).status_code==422
+    assert a.put('/api/account',json={'display_name':'Second name'}).status_code==200
+    assert a.get('/api/profile').json()['name']=='Second name'
+    card={'name':'Card name','support':'Fictional preference','avoid':''}
+    assert a.put('/api/profile',json=card).status_code==200
+    assert a.get('/api/account').json()['display_name']=='Second name'
+    assert a.get('/api/profile').json()['name']=='Card name'
+    register(b,'other@example.test')
+    assert b.get('/api/profile').json()['support']==''
+    assert b.put('/api/profile',json={**card,'owner_id':result.json()['user']['id']}).status_code==422
+
 def test_registration_login_logout_and_hash(clients):
     a,b,factory=clients
     before=a.cookies.get('migramind_session');user=register(a,'A@example.test')
